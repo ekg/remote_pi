@@ -379,6 +379,42 @@ class ConnectionManager extends Service {
   // Connect to a specific peer (used after fresh pairing).
   Future<void> connectTo(PeerRecord peer) => _connect(peer);
 
+  /// Android background suspension — reconnect *now* instead of waiting out
+  /// the backoff.
+  ///
+  /// While the app is backgrounded the OS freezes the process: timers stop
+  /// firing and the relay/OS may silently drop the socket. On resume the
+  /// socket is usually a zombie (a half-open TCP connection that neither
+  /// sends nor errors until the OS keep-alive gives up), so the user sees a
+  /// permanently "Retrying in 30s …" banner that then takes the full backoff
+  /// to clear — or, worse, an "Online" status riding a dead socket.
+  ///
+  /// Calling this from `AppLifecycleState.resumed` collapses that wait to a
+  /// single immediate attempt and discards a channel we can no longer trust.
+  /// It is a no-op when no peer is active (nothing to resume) and when a
+  /// connect is already in flight (never double-connect).
+  ///
+  /// Unlike [connectTo] it never changes the active peer or room: a resume
+  /// must not undo a switch the user made on another device.
+  Future<void> reconnectNow() async {
+    final peer = _activePeer;
+    if (peer == null) return;
+    if (_connectInFlight) return;
+    final wasOnline = _status is StatusOnline;
+    if (wasOnline) {
+      // Drop the zombie first: `_connect` would otherwise leave the old
+      // channel subscribed and the relay would kick one of the two sockets
+      // (room_already_open). `emitNoPeer: false` keeps Online → Connecting →
+      // Online without a NoPeer flicker.
+      await _teardownActive(emitNoPeer: false);
+    }
+    // Fresh attempt: reset the ladder so a resume gets the 1s cadence back
+    // rather than continuing at, say, 30s from before the suspension.
+    _retryAttempt = 0;
+    _cancelRetry();
+    await _connect(peer);
+  }
+
   /// Idempotent switch to another paired peer. If `peer` already matches
   /// [activePeer] AND we are Online, no-op. Otherwise tears down the
   /// current channel WITHOUT emitting a transient `StatusNoPeer` (plano
