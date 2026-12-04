@@ -31,8 +31,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+    // AGP 9 new DSL (Flutter 3.50 requires AGP >= 9.1): step 1 migrating off
+    // the deprecated `kotlinOptions` block.
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     defaultConfig {
