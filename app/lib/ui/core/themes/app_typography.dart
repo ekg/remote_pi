@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:app/ui/core/themes/app_colors.dart';
+import 'package:app/ui/core/themes/app_ui_style.dart';
 
-/// Monospace font family — used for code, terminal-style chrome, and most of
-/// the app's UI text (the product's "coding agent" identity).
+/// Monospace font family — used for code, terminal-style chrome, and the
+/// app's fixed-width surfaces.
 ///
 /// **To swap the app font, change this one line.** Bundle a real font in
 /// `pubspec.yaml` under this family name (e.g. JetBrains Mono) and it flows
 /// everywhere automatically. `'Courier'` is the platform fallback.
+///
+/// Users can override this at runtime from Settings → Typography
+/// ([AppMonoFont]); this constant remains the default and the value used by
+/// tests that don't build a theme.
 const String kMonoFamily = 'Courier';
 
 /// Sans family for body/system text. `null` → the platform default sans.
@@ -57,7 +62,8 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required this.mono,
     required this.monoSmall,
     required this.sansBody,
-  });
+    TextStyle? assistantBody,
+  }) : assistantBody = assistantBody ?? sansBody;
 
   /// Primary monospace style (chat code, terminal chrome). Was `kMonoStyle`.
   final TextStyle mono;
@@ -68,30 +74,60 @@ class AppTypography extends ThemeExtension<AppTypography> {
   /// Sans body text. Was `kSansBody`.
   final TextStyle sansBody;
 
+  /// Assistant reply prose — the most-read text in the app.
+  ///
+  /// Readability of long agent answers is the reason this style exists
+  /// separately from [sansBody]: prose in the platform sans at a comfortable
+  /// measure and the user's chosen line height, rather than the dense
+  /// monospace the app used to render replies in. Inline/fenced code inside it
+  /// still uses [mono].
+  final TextStyle assistantBody;
+
   /// Build the style set for a given color palette so text colors track the
   /// active theme. [monoColor] is the resting mono text color (was the
   /// hardcoded `0xFFE6E6E6` in dark).
-  factory AppTypography.fromColors(AppColors c, {required Color monoColor}) {
+  ///
+  /// [style] carries the user's Typography settings: family choices and line
+  /// height. The defaults reproduce the pre-redesign look exactly
+  /// ([AppUiStyle.legacy]).
+  factory AppTypography.fromColors(
+    AppColors c, {
+    required Color monoColor,
+    AppUiStyle style = AppUiStyle.legacy,
+  }) {
+    final monoFamily = style.monoFont.family;
+    final sansFamily = style.sansFont.family;
+    final leading = style.lineHeight.factor;
     return AppTypography(
       mono: TextStyle(
-        fontFamily: kMonoFamily,
+        fontFamily: monoFamily,
         fontSize: 12.5,
         color: monoColor,
-        height: 1.5,
+        // Code keeps a tighter leading than prose: it is read line by line.
+        height: leading == AppLineHeight.loose.factor ? 1.6 : 1.5,
         letterSpacing: 0,
       ),
       monoSmall: TextStyle(
-        fontFamily: kMonoFamily,
+        fontFamily: monoFamily,
         fontSize: 11.0,
         color: c.muted2,
         height: 1.4,
       ),
       sansBody: TextStyle(
-        fontFamily: kSansFamily,
+        fontFamily: sansFamily,
         fontSize: 14.0,
         color: c.text,
-        height: 1.35,
+        height: leading,
         letterSpacing: -0.1,
+      ),
+      // Slightly larger than sansBody: agent replies are read at length, and
+      // 15/1.5 is the smallest comfortable long-form body on a phone.
+      assistantBody: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: 15.0,
+        color: c.text,
+        height: leading < 1.4 ? 1.4 : leading,
+        letterSpacing: -0.05,
       ),
     );
   }
@@ -109,11 +145,13 @@ class AppTypography extends ThemeExtension<AppTypography> {
     TextStyle? mono,
     TextStyle? monoSmall,
     TextStyle? sansBody,
+    TextStyle? assistantBody,
   }) {
     return AppTypography(
       mono: mono ?? this.mono,
       monoSmall: monoSmall ?? this.monoSmall,
       sansBody: sansBody ?? this.sansBody,
+      assistantBody: assistantBody ?? this.assistantBody,
     );
   }
 
@@ -124,6 +162,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
       mono: TextStyle.lerp(mono, other.mono, t)!,
       monoSmall: TextStyle.lerp(monoSmall, other.monoSmall, t)!,
       sansBody: TextStyle.lerp(sansBody, other.sansBody, t)!,
+      assistantBody: TextStyle.lerp(assistantBody, other.assistantBody, t)!,
     );
   }
 }

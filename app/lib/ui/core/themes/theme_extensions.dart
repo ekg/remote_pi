@@ -24,3 +24,12 @@ extension AppThemeX on BuildContext {
   AppTypography get typo =>
       Theme.of(this).extension<AppTypography>() ?? AppTypography.dark;
 }
+
+/// Resolve the user's chosen **code-font** family for [context].
+///
+/// Widgets render fixed-width text (`fontFamily: monoFamilyOf(context)`) in a hundred
+/// places; routing them through the theme is what makes Settings → Typography →
+/// Code font actually apply everywhere, while falling back to the shipped
+/// constant when no theme is present (isolated widget tests, previews).
+String monoFamilyOf(BuildContext context) =>
+    context.typo.mono.fontFamily ?? kMonoFamily;

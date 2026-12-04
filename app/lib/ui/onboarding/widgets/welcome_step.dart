@@ -34,7 +34,7 @@ class WelcomeStep extends StatelessWidget {
             'Control your Pi agent from anywhere',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 13,
               color: colors.muted,
             ),
@@ -46,7 +46,7 @@ class WelcomeStep extends StatelessWidget {
             'when you\'re away from home.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 12,
               color: colors.muted,
               height: 1.5,
@@ -63,10 +63,10 @@ class WelcomeStep extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(6)),
               ),
             ),
-            child: const Text(
+            child: Text(
               'Get started',
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

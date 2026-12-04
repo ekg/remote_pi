@@ -23,7 +23,7 @@ class DetailPlaceholder extends StatelessWidget {
               Text(
                 'Select a session',
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   color: colors.muted2,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -34,7 +34,7 @@ class DetailPlaceholder extends StatelessWidget {
                 'Pick a session on the left to open its chat.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   color: colors.muted,
                   fontSize: 11,
                   height: 1.4,

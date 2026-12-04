@@ -193,7 +193,7 @@ class _TitleBlock extends StatelessWidget {
             style: TextStyle(
               color: hasModel ? colors.accent : colors.muted,
               fontSize: 12,
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
             ),
           );
         }),
@@ -226,7 +226,7 @@ class _Avatar extends StatelessWidget {
         initial,
         style: TextStyle(
           color: colors.accent,
-          fontFamily: kMonoFamily,
+          fontFamily: monoFamilyOf(context),
           fontSize: 16,
           fontWeight: FontWeight.w600,
         ),

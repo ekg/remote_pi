@@ -67,7 +67,7 @@ class ToolRequestCard extends StatelessWidget {
             const SizedBox(height: 10),
             _buildCodeBlock(context),
             const SizedBox(height: 8),
-            _buildOutcome(color),
+            _buildOutcome(context, color),
           ],
         ),
       ),
@@ -93,7 +93,7 @@ class ToolRequestCard extends StatelessWidget {
         Text(
           tool.tool.toUpperCase(),
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 11.5,
             color: color,
             letterSpacing: 0.6,
@@ -103,7 +103,7 @@ class ToolRequestCard extends StatelessWidget {
         Text(
           statusLabel,
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 10,
             color: color,
             letterSpacing: 0.4,
@@ -159,7 +159,7 @@ class ToolRequestCard extends StatelessWidget {
     );
   }
 
-  Widget _buildOutcome(Color color) {
+  Widget _buildOutcome(BuildContext context, Color color) {
     final text = switch (tool.status) {
       ToolEventStatus.pending || ToolEventStatus.allowed => '⏳ Running…',
       ToolEventStatus.completed => '✓ Done',
@@ -169,7 +169,7 @@ class ToolRequestCard extends StatelessWidget {
     };
     return Text(
       text,
-      style: TextStyle(fontFamily: kMonoFamily, fontSize: 12, color: color),
+      style: TextStyle(fontFamily: monoFamilyOf(context), fontSize: 12, color: color),
     );
   }
 

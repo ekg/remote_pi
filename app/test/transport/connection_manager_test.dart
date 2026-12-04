@@ -1106,7 +1106,7 @@ void _registerRoomsTests() {
         );
         cm.subscribeToPeers(['Bz02uLi']);
         await cm.connectTo(_fakePeer());
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         final types = ch.sentControl.map((m) => m['type']).toList();
         expect(types, contains('subscribe_presence'));
@@ -1128,7 +1128,7 @@ void _registerRoomsTests() {
           emitDebounce: Duration.zero,
         );
         await cm.connectTo(_fakePeer());
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         final snapshots = <Map<String, List<RoomInfo>>>[];
         final sub = cm.roomsStream.listen(snapshots.add);
@@ -1140,7 +1140,7 @@ void _registerRoomsTests() {
           cwd: '/Users/x',
           startedAt: 1000,
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
 
         expect(cm.roomsFor('epkA'), hasLength(1));
         expect(cm.roomsFor('epkA').single.roomId, 'r1');
@@ -1151,7 +1151,7 @@ void _registerRoomsTests() {
           roomId: 'r1',
           sinceTs: 2000,
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         // Plan-17 follow-up: RoomEnded keeps the room CACHED so the
         // tile stays in Home (marked offline) — only the live set
         // shrinks. isRoomLive now distinguishes the two.
@@ -1162,7 +1162,7 @@ void _registerRoomsTests() {
           RoomInfo(roomId: 'rA', startedAt: 3000, cwd: '/a'),
           RoomInfo(roomId: 'rB', startedAt: 4000, cwd: '/b'),
         ]));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         // Plan-17 follow-up: snapshots MERGE with cached rooms (so a
         // room going offline keeps its tile). r1 is still in cache
         // (offline), rA and rB are now live → total 3.
@@ -1193,7 +1193,7 @@ void _registerRoomsTests() {
           pairedAt: '2026-01-01T00:00:00Z',
           roomId: 'cwd-A',
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
         expect(cm.activeRoomId, 'cwd-A',
             reason: 'PeerRecord.roomId should be adopted at connect');
 
@@ -1220,7 +1220,7 @@ void _registerRoomsTests() {
           pairedAt: '2025-12-01T00:00:00Z',
         );
         await cm.connectTo(legacyPeer);
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
         expect(cm.activeRoomId, 'main',
             reason: 'no persisted roomId → falls back to main');
         expect(cm.activePeer?.roomId, isNull,
@@ -1234,7 +1234,7 @@ void _registerRoomsTests() {
           cwd: '/Users/x',
           startedAt: 1000,
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         expect(cm.activeRoomId, 'discovered-room-id',
             reason: 'discovery should auto-adopt the announced room');
@@ -1266,7 +1266,7 @@ void _registerRoomsTests() {
           roomId: 'robflow',
         );
         await cm.connectTo(peer);
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
         expect(cm.activeRoomId, 'robflow');
 
         cm.switchRoom('remote');
@@ -1280,7 +1280,7 @@ void _registerRoomsTests() {
           cwd: '/work/robflow',
           startedAt: 1000,
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         expect(cm.activeRoomId, 'remote');
         expect(ch.activeRoom, 'remote');
@@ -1307,14 +1307,14 @@ void _registerRoomsTests() {
           roomId: 'robflow',
         );
         await cm.connectTo(peer);
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         cm.switchRoom('remote');
         ch.pushControl(const RoomsSnapshot(peer: 'epk_explicit_snapshot', rooms: [
           RoomInfo(roomId: 'robflow', startedAt: 1000),
           RoomInfo(roomId: 'remote', startedAt: 1001),
         ]));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         expect(cm.activeRoomId, 'remote');
         expect(ch.activeRoom, 'remote');
@@ -1333,7 +1333,7 @@ void _registerRoomsTests() {
           emitDebounce: Duration.zero,
         );
         await cm.connectTo(_fakePeer());
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         // Seed via RoomAnnounced (no model yet).
         ch.pushControl(const RoomAnnounced(
@@ -1341,7 +1341,7 @@ void _registerRoomsTests() {
           roomId: 'r1',
           startedAt: 1,
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         expect(cm.roomsFor('epk_test').single.model, isNull);
 
         // Pi changes model mid-session.
@@ -1350,7 +1350,7 @@ void _registerRoomsTests() {
           roomId: 'r1',
           model: 'claude-sonnet-4.5',
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         expect(cm.roomsFor('epk_test').single.model, 'claude-sonnet-4.5');
 
         // Updating again (e.g. switched models) overwrites cleanly.
@@ -1359,7 +1359,7 @@ void _registerRoomsTests() {
           roomId: 'r1',
           model: 'gpt-4o',
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         expect(cm.roomsFor('epk_test').single.model, 'gpt-4o');
 
         cm.dispose();
@@ -1376,14 +1376,14 @@ void _registerRoomsTests() {
           emitDebounce: Duration.zero,
         );
         await cm.connectTo(_fakePeer());
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         ch.pushControl(const RoomMetaUpdated(
           peer: 'epk_unknown',
           roomId: 'r_ghost',
           model: 'claude',
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         expect(cm.roomsFor('epk_unknown'), isEmpty);
 
         cm.dispose();
@@ -1402,7 +1402,7 @@ void _registerRoomsTests() {
           emitDebounce: Duration.zero,
         );
         await cm.connectTo(_fakePeer());
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         // Seed a room WITH model + cwd.
         ch.pushControl(const RoomAnnounced(
@@ -1413,12 +1413,12 @@ void _registerRoomsTests() {
           startedAt: 1000,
           model: 'claude-sonnet-4.5',
         ));
-        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await _settleEvents();
         expect(cm.roomsFor('epk_test').single.model, 'claude-sonnet-4.5');
 
         // Rename via long-press path.
         await cm.setRoomLocalName('epk_test', 'r1', 'meu-projeto');
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
 
         final after = cm.roomsFor('epk_test').single;
         expect(after.name, 'meu-projeto',
@@ -1443,7 +1443,7 @@ void _registerRoomsTests() {
         emitDebounce: Duration.zero,
       );
       await cm.connectTo(_fakePeer());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await _settleEvents();
 
       expect(cm.activeRoomId, 'main');
       cm.switchRoom('room-xyz');
@@ -1476,7 +1476,7 @@ void _registerRoomsTests() {
           emitDebounce: Duration.zero,
         );
         await cm.connectTo(peerB);
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await _settleEvents();
         expect(cm.activeRoomId, 'channel-B');
 
         cm.switchRoom('channel-A');
@@ -1498,3 +1498,12 @@ void _registerRoomsTests() {
   });
 }
 
+
+/// Waits until the event queue (microtasks + zero-delay timers) is drained.
+///
+/// The rooms tests used fixed 5–10 ms sleeps, which pass on an idle machine but
+/// flake when the whole suite runs in parallel and the isolate is starved — the
+/// stream frame simply had not been delivered yet. `pumpEventQueue` is
+/// deterministic and load-independent: it keeps flushing until nothing is
+/// pending, and the ConnectionManager's emit debounce here is Duration.zero.
+Future<void> _settleEvents() => pumpEventQueue(times: 12);

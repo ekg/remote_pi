@@ -4,10 +4,12 @@ import 'package:app/data/images/image_picker_service.dart';
 import 'package:app/domain/session_state.dart';
 import 'package:app/ui/chat/attachment/states/attachment_state.dart';
 import 'package:app/ui/chat/attachment/viewmodels/attachment_viewmodel.dart';
+import 'package:app/data/voice/ime_voice_service.dart';
 import 'package:app/data/voice/speech_service.dart';
 import 'package:app/ui/chat/voice/states/voice_input_state.dart';
 import 'package:app/ui/chat/voice/viewmodels/voice_input_viewmodel.dart';
 import 'package:app/ui/chat/voice/widgets/recording_strip.dart';
+import 'package:app/ui/chat/widgets/ime_mic_button.dart';
 import 'package:app/ui/core/themes/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -73,6 +75,11 @@ class InputBar extends StatefulWidget {
   /// button (offline/streaming); vision/has-image gating is internal.
   final VoidCallback? onOpenAttach;
 
+  /// Android-first fork — voice through an independently installed Triggered
+  /// Whisper IME. Null on non-Android or when the bridge is absent, in which
+  /// case no IME mic is shown (the built-in hold-to-talk above is unaffected).
+  final ImeVoiceService? imeVoice;
+
   const InputBar({
     super.key,
     required this.onSend,
@@ -86,6 +93,7 @@ class InputBar extends StatefulWidget {
     this.onVoiceHint,
     this.attachment,
     this.onOpenAttach,
+    this.imeVoice,
     this.disabled = false,
     this.streaming = false,
   });
@@ -112,12 +120,19 @@ class _InputBarState extends State<InputBar> {
   bool _holding = false;
   StreamSubscription<String>? _transcriptSub;
   StreamSubscription<SpeechFailure>? _failureSub;
+  StreamSubscription<ImeVoiceState>? _imeSub;
+  ImeVoiceState _imeState = ImeVoiceState.idle;
+  bool _imeAvailable = false;
+  /// Composer text captured when the IME recording started, so a transcript the
+  /// IME typed itself is not inserted twice.
+  String? _imeTextAtStart;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onTextChange);
     _subscribeTranscripts();
+    _subscribeImeVoice();
   }
 
   @override
@@ -128,11 +143,66 @@ class _InputBarState extends State<InputBar> {
       _failureSub?.cancel();
       _subscribeTranscripts();
     }
+    if (!identical(old.imeVoice, widget.imeVoice)) {
+      _imeSub?.cancel();
+      _subscribeImeVoice();
+    }
   }
 
   void _subscribeTranscripts() {
     _transcriptSub = widget.voice?.transcripts.listen(_onTranscript);
     _failureSub = widget.voice?.failures.listen(_onFailure);
+  }
+
+  /// Subscribes to IME state and asks whether the IME is usable right now.
+  void _subscribeImeVoice() {
+    final ime = widget.imeVoice;
+    if (ime == null) return;
+    _imeSub = ime.states.listen(_onImeState);
+    unawaited(
+      ime.availability().then((a) {
+        if (!mounted) return;
+        if (a.available != _imeAvailable) {
+          setState(() => _imeAvailable = a.available);
+        }
+      }),
+    );
+  }
+
+  void _onImeState(ImeVoiceState state) {
+    if (!mounted) return;
+    final previous = _imeState;
+    setState(() => _imeState = state);
+    if (state.phase == ImeVoicePhase.done) {
+      _insertImeTranscript(state.text);
+    } else if (state.phase == ImeVoicePhase.error) {
+      widget.onVoiceHint?.call(VoiceHint.recognitionFailed);
+      _imeTextAtStart = null;
+    } else if (state.phase == ImeVoicePhase.idle &&
+        previous.phase != ImeVoicePhase.idle) {
+      _imeTextAtStart = null;
+    }
+  }
+
+  /// Inserts the IME transcript **without sending it**.
+  ///
+  /// The normal path is the IME's own `commitText`, which lands in this field
+  /// because we focus it before starting — in that case the text changed while
+  /// we were recording and there is nothing left to do. The broadcast copy
+  /// covers the case where the field lost focus mid-recording (screen rotate,
+  /// app switch), where the commit went nowhere.
+  void _insertImeTranscript(String? text) {
+    final t = text?.trim();
+    _imeTextAtStart = null;
+    if (t == null || t.isEmpty) return;
+    final current = _controller.text;
+    if (current != (_imeTextAtStart ?? '') && current.contains(t)) return;
+    final base = current.trim();
+    final merged = base.isEmpty ? t : '$base $t';
+    _controller.value = TextEditingValue(
+      text: merged,
+      selection: TextSelection.collapsed(offset: merged.length),
+    );
   }
 
   void _onFailure(SpeechFailure failure) {
@@ -164,6 +234,7 @@ class _InputBarState extends State<InputBar> {
   void dispose() {
     _transcriptSub?.cancel();
     _failureSub?.cancel();
+    _imeSub?.cancel();
     _controller.removeListener(_onTextChange);
     _controller.dispose();
     _focusNode.dispose();
@@ -294,6 +365,50 @@ class _InputBarState extends State<InputBar> {
 
   void _onVoiceTap() => widget.onVoiceHint?.call(VoiceHint.holdToTalk);
 
+  // --- IME voice (Triggered Whisper) -----------------------------------------
+
+  /// Tap toggles: idle → start recording, recording → stop and transcribe.
+  ///
+  /// The composer is focused first: private commands travel over the input
+  /// connection, and the IME's `commitText` needs a focused editor to land in.
+  Future<void> _onImeMicTap() async {
+    final ime = widget.imeVoice;
+    if (ime == null) return;
+    setState(() {});
+    if (_imeState.phase == ImeVoicePhase.recording) {
+      await _stopImeRecording();
+      return;
+    }
+    _focusNode.requestFocus();
+    _imeTextAtStart = _controller.text;
+    final ok = await ime.start();
+    if (!ok && mounted) {
+      // No input connection yet (keyboard animating in) — one retry after the
+      // frame settles is enough in practice, then tell the user.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      final retried = await ime.start();
+      if (!retried && mounted) {
+        _imeTextAtStart = null;
+        widget.onVoiceHint?.call(VoiceHint.recognitionFailed);
+      }
+    }
+  }
+
+  Future<void> _stopImeRecording() async {
+    final ime = widget.imeVoice;
+    if (ime == null) return;
+    final ok = await ime.stop();
+    if (!ok && mounted) {
+      _imeTextAtStart = null;
+      widget.onVoiceHint?.call(VoiceHint.recognitionFailed);
+    }
+  }
+
+  Future<void> _onImeCancel() async {
+    await widget.imeVoice?.cancel();
+    _imeTextAtStart = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final listenables = <Listenable>[
@@ -363,6 +478,8 @@ class _InputBarState extends State<InputBar> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.imeVoice != null && _imeState.isBusy)
+                ImeVoiceStrip(state: _imeState),
               if (hasImage)
                 _AttachmentPreview(
                   image: attachState.image,
@@ -408,7 +525,7 @@ class _InputBarState extends State<InputBar> {
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 13,
                         color: colors.text,
                       ),
@@ -423,7 +540,7 @@ class _InputBarState extends State<InputBar> {
                             : 'Send a message…',
                         hintStyle: TextStyle(
                           color: colors.muted,
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -455,6 +572,15 @@ class _InputBarState extends State<InputBar> {
                       ),
                     ),
                   ),
+                  if (widget.imeVoice != null && _imeAvailable) ...[
+                    const SizedBox(width: 8),
+                    ImeMicButton(
+                      state: _imeState,
+                      enabled: canInteract && !widget.streaming && !showStrip,
+                      onTap: _onImeMicTap,
+                      onCancel: _onImeCancel,
+                    ),
+                  ],
                   const SizedBox(width: 10),
                   _ComposerActionButton(
                     streaming: widget.streaming,
@@ -564,7 +690,7 @@ class _QueuedMessagePreview extends StatelessWidget {
                         editable ? 'Queued. Tap to edit.' : 'Queued follow-up.',
                         style: TextStyle(
                           color: colors.accent,
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -576,7 +702,7 @@ class _QueuedMessagePreview extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: colors.text,
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 12,
                           height: 1.25,
                         ),
@@ -746,7 +872,7 @@ class _TranscribingStrip extends StatelessWidget {
         Text(
           'transcribing…',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 12,
             color: colors.muted2,
           ),

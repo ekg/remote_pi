@@ -9,6 +9,8 @@ import 'package:app/pairing/storage.dart';
 import 'package:app/routing/adaptive.dart';
 import 'package:app/routing/app_router.dart';
 import 'package:app/ui/core/themes/themes.dart';
+import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -40,10 +42,30 @@ class _RemotePiAppState extends State<RemotePiApp> with WidgetsBindingObserver {
     injector.get<MeshSyncService>(),
   );
 
+  /// Android 12+ wallpaper accent (Material You / Monet), null until the
+  /// platform channel answers and on every non-Monet device. Kept in state so
+  /// the first frame renders immediately with the brand palette and re-themes
+  /// in place once the OS replies.
+  Color? _dynamicSeed;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadDynamicColor();
+  }
+
+  Future<void> _loadDynamicColor() async {
+    // The plugin's channel is an OptionalMethodChannel, so it answers null on
+    // pre-Android-S and non-Android platforms; the explicit platform check just
+    // avoids the round-trip there.
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final palette = await DynamicColorPlugin.getCorePalette();
+    if (!mounted || palette == null) return;
+    // Tone 40 is the M3 light "primary" tone; fromSeed re-derives the full
+    // tonal palette for both brightnesses from this one accent.
+    final seed = Color(palette.primary.get(40));
+    setState(() => _dynamicSeed = seed);
   }
 
   @override
@@ -98,11 +120,22 @@ class _RemotePiAppState extends State<RemotePiApp> with WidgetsBindingObserver {
       ],
       // Theme is reactive: toggling the mode in Settings notifies
       // [Preferences] → this Consumer rebuilds → MaterialApp swaps theme.
+      //
+      // Material 3 + Android dynamic color: [_dynamicSeed] is the wallpaper
+      // accent from Android 12+ (null on other platforms, where the builders
+      // fall back to a brand-seeded M3 scheme). The user's Typography choices
+      // ride along in [AppUiStyle].
       child: Consumer<Preferences>(
         builder: (context, prefs, _) => MaterialApp.router(
           title: 'Remote Pi',
-          theme: buildLightTheme(),
-          darkTheme: buildDarkTheme(),
+          theme: buildLightTheme(
+            dynamicSeed: _dynamicSeed,
+            style: prefs.uiStyle,
+          ),
+          darkTheme: buildDarkTheme(
+            dynamicSeed: _dynamicSeed,
+            style: prefs.uiStyle,
+          ),
           themeMode: prefs.themeMode,
           routerConfig: _router,
           debugShowCheckedModeBanner: false,

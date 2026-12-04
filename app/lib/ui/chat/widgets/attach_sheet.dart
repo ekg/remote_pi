@@ -94,7 +94,7 @@ class _AttachOption extends StatelessWidget {
       title: Text(
         label,
         style: TextStyle(
-          fontFamily: kMonoFamily,
+          fontFamily: monoFamilyOf(context),
           fontSize: 14,
           color: colors.text,
         ),

@@ -108,7 +108,7 @@ class PeerListItem extends StatelessWidget {
                     Text(
                       _platformLabel(peer)!,
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 11,
                         color: colors.muted,
                       ),

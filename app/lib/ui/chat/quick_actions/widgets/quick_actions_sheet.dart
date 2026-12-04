@@ -96,14 +96,22 @@ class _QuickActionsSheetBodyState extends State<QuickActionsSheetBody> {
   /// sheet opened) so success/failure feedback survives the sheet being
   /// popped on success.
   void _toast(String message, Color color) {
-    final colors = widget.messenger.context.colors;
+    // Read the theme from the CAPTURED scaffold context, not this State's: the
+    // sheet is popped on success, so by the time the toast is built our own
+    // context may already be defunct (the failure path shows it too).
+    final messengerContext = widget.messenger.context;
+    final colors = messengerContext.colors;
     widget.messenger.showSnackBar(
       SnackBar(
         backgroundColor: colors.surface,
         behavior: SnackBarBehavior.floating,
         content: Text(
           message,
-          style: TextStyle(fontFamily: kMonoFamily, fontSize: 12, color: color),
+          style: TextStyle(
+            fontFamily: monoFamilyOf(messengerContext),
+            fontSize: 12,
+            color: color,
+          ),
         ),
         duration: const Duration(seconds: 3),
       ),
@@ -208,7 +216,7 @@ class _QuickActionsSheetBodyState extends State<QuickActionsSheetBody> {
           title: Text(
             'Start a new session?',
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 14,
               color: colors.text,
             ),
@@ -217,7 +225,7 @@ class _QuickActionsSheetBodyState extends State<QuickActionsSheetBody> {
             'This clears the Pi-side conversation history. The current '
             'thread cannot be resumed.',
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 12,
               color: colors.muted,
             ),
@@ -227,7 +235,7 @@ class _QuickActionsSheetBodyState extends State<QuickActionsSheetBody> {
               onPressed: () => Navigator.of(dCtx).pop(false),
               child: Text(
                 'Cancel',
-                style: TextStyle(fontFamily: kMonoFamily, color: colors.muted),
+                style: TextStyle(fontFamily: monoFamilyOf(context), color: colors.muted),
               ),
             ),
             FilledButton(
@@ -236,9 +244,9 @@ class _QuickActionsSheetBodyState extends State<QuickActionsSheetBody> {
                 foregroundColor: colors.onAccent,
               ),
               onPressed: () => Navigator.of(dCtx).pop(true),
-              child: const Text(
+              child: Text(
                 'Start new',
-                style: TextStyle(fontFamily: kMonoFamily),
+                style: TextStyle(fontFamily: monoFamilyOf(context)),
               ),
             ),
           ],
@@ -309,7 +317,7 @@ class _SheetTitle extends StatelessWidget {
         child: Text(
           text,
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 12,
             color: context.colors.muted,
             letterSpacing: 0.4,
@@ -360,7 +368,7 @@ class _ActionTile extends StatelessWidget {
                   Text(
                     label,
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 13,
                       color: colors.text,
                     ),
@@ -369,7 +377,7 @@ class _ActionTile extends StatelessWidget {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 11,
                       color: colors.muted,
                     ),
@@ -426,7 +434,7 @@ class _ModelRow extends StatelessWidget {
                   Text(
                     'Model',
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 11,
                       color: colors.muted,
                     ),
@@ -435,7 +443,7 @@ class _ModelRow extends StatelessWidget {
                   Text(
                     label,
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 13,
                       color: colors.text,
                     ),
@@ -486,7 +494,7 @@ class _ThinkingRow extends StatelessWidget {
               Text(
                 'Thinking',
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 11,
                   color: colors.muted,
                 ),
@@ -587,7 +595,7 @@ class _SegButton extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 11,
               color: disabled
                   ? colors.muted.withValues(alpha: 0.5)

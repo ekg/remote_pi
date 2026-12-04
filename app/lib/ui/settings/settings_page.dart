@@ -52,6 +52,9 @@ class SettingsPage extends StatelessWidget {
           Divider(color: colors.border, height: 1),
           const _DisplaySection(),
           Divider(color: colors.border, height: 1),
+          // Material 3 redesign — font families, line height, density.
+          const TypographySection(),
+          Divider(color: colors.border, height: 1),
           const _SectionHeader('Pairings'),
           switch (state) {
             SettingsLoading() => Padding(
@@ -100,7 +103,7 @@ class _AddPairingButton extends StatelessWidget {
         icon: const Icon(LucideIcons.scanQrCode, size: 18),
         label: Text(
           'Add new pairing',
-          style: const TextStyle(fontFamily: kMonoFamily, fontSize: 13),
+          style: TextStyle(fontFamily: monoFamilyOf(context), fontSize: 13),
         ),
       ),
     );
@@ -139,10 +142,7 @@ class _RelaySectionState extends State<_RelaySection> {
     if (err == null) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text(
-            'Relay updated',
-            style: TextStyle(fontFamily: kMonoFamily),
-          ),
+          content: Text('Relay updated'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -218,8 +218,8 @@ class _RelaySectionState extends State<_RelaySection> {
                       ),
                       child: Text(
                         'Save',
-                        style: const TextStyle(
-                          fontFamily: kMonoFamily,
+                        style: TextStyle(
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 13,
                         ),
                       ),
@@ -232,8 +232,8 @@ class _RelaySectionState extends State<_RelaySection> {
                       },
                       child: Text(
                         'Use default Relay',
-                        style: const TextStyle(
-                          fontFamily: kMonoFamily,
+                        style: TextStyle(
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 13,
                         ),
                       ),
