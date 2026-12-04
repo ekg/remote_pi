@@ -5,6 +5,7 @@
 | [fork-survey-report.md](fork-survey-report.md) | survey of all 146 upstream forks (83 enumerated via the GitHub API, 19 divergent), categorised changes, and the six target PRs (#313, #128, #310, #290, #189, #332) with status, dependencies and verdicts |
 | [integration-plan.md](integration-plan.md) | branch layout, integration order, the reliability hardening list, and the UI/voice phases |
 | [reliability-verification.md](reliability-verification.md) | the live #313 stall reproduction (unpatched vs patched), the 11-case reliability test suite, and what is still not automated |
+| [upstreaming.md](upstreaming.md) | policy for account-level actions (forks, pushes, PRs) and the current state of upstream proposals |
 | [voice-integration.md](voice-integration.md) | the Triggered Whisper IME protocol (private commands + state broadcasts), transcript insertion, and the MIT↔GPLv3 licence boundary |
 
 Build output and install instructions: [`../dist/README.md`](../dist/README.md).
