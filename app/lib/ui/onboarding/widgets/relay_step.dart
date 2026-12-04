@@ -47,7 +47,7 @@ class RelayStep extends StatelessWidget {
           Text(
             'Choose a relay',
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 16,
               color: colors.text,
               fontWeight: FontWeight.w600,
@@ -57,7 +57,7 @@ class RelayStep extends StatelessWidget {
           Text(
             'Where the app and your PC meet.',
             style: TextStyle(
-                fontFamily: kMonoFamily, fontSize: 11, color: colors.muted),
+                fontFamily: monoFamilyOf(context), fontSize: 11, color: colors.muted),
           ),
           const SizedBox(height: 24),
           _CustomRelayCard(
@@ -93,7 +93,7 @@ class RelayStep extends StatelessWidget {
                 ),
                 child: Text(
                   'Back',
-                  style: TextStyle(fontFamily: kMonoFamily, fontSize: 13),
+                  style: TextStyle(fontFamily: monoFamilyOf(context), fontSize: 13),
                 ),
               ),
               const SizedBox(width: 12),
@@ -109,10 +109,10 @@ class RelayStep extends StatelessWidget {
                       borderRadius: BorderRadius.all(Radius.circular(6)),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Continue',
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -173,7 +173,7 @@ class _RelayCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 13,
                       color: colors.text,
                       fontWeight: FontWeight.w600,
@@ -188,7 +188,7 @@ class _RelayCard extends StatelessWidget {
               child: Text(
                 description,
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 11,
                   color: colors.muted,
                   height: 1.4,
@@ -202,7 +202,7 @@ class _RelayCard extends StatelessWidget {
                 child: Text(
                   footer!,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 10,
                     color: colors.muted,
                   ),
@@ -265,7 +265,7 @@ class _CustomRelayCard extends StatelessWidget {
                   child: Text(
                     'Use my own server',
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 13,
                       color: colors.text,
                       fontWeight: FontWeight.w600,
@@ -284,7 +284,7 @@ class _CustomRelayCard extends StatelessWidget {
                     child: Text(
                       badge!,
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 9,
                         color: colors.accent,
                         fontWeight: FontWeight.w600,
@@ -300,7 +300,7 @@ class _CustomRelayCard extends StatelessWidget {
                 child: Text(
                   description!,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 11,
                     color: colors.muted,
                     height: 1.4,
@@ -319,7 +319,7 @@ class _CustomRelayCard extends StatelessWidget {
                     ),
                   onChanged: onUrlChanged,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 12,
                     color: colors.text,
                   ),
@@ -327,10 +327,10 @@ class _CustomRelayCard extends StatelessWidget {
                     isDense: true,
                     hintText: 'https://my-relay.com',
                     hintStyle:
-                        TextStyle(fontFamily: kMonoFamily, color: colors.muted),
+                        TextStyle(fontFamily: monoFamilyOf(context), color: colors.muted),
                     errorText: error,
                     errorStyle: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 10,
                       color: colors.error,
                     ),

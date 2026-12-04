@@ -165,7 +165,7 @@ class _Header extends StatelessWidget {
             child: Text(
               'Choose a model',
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 13,
                 color: colors.text,
                 fontWeight: FontWeight.w500,
@@ -285,7 +285,7 @@ class _Chip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 11,
             color: selected ? colors.accent : colors.muted,
           ),
@@ -325,7 +325,7 @@ class _ModelTile extends StatelessWidget {
                           model.name,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontFamily: kMonoFamily,
+                            fontFamily: monoFamilyOf(context),
                             fontSize: 13,
                             color: current ? colors.accent : colors.text,
                           ),
@@ -341,7 +341,7 @@ class _ModelTile extends StatelessWidget {
                   Text(
                     _subtitle(model),
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 10,
                       color: colors.muted,
                     ),
@@ -380,7 +380,7 @@ class _Badge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontFamily: kMonoFamily,
+          fontFamily: monoFamilyOf(context),
           fontSize: 9,
           color: colors.accent,
         ),
@@ -419,7 +419,7 @@ class _EmptyState extends StatelessWidget {
         child: Text(
           'No models available',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 12,
             color: context.colors.muted,
           ),
@@ -446,7 +446,7 @@ class _ErrorState extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 12,
               color: colors.error,
             ),
@@ -458,9 +458,9 @@ class _ErrorState extends StatelessWidget {
               foregroundColor: colors.accent,
               side: BorderSide(color: colors.border),
             ),
-            child: const Text(
+            child: Text(
               'Retry',
-              style: TextStyle(fontFamily: kMonoFamily, fontSize: 12),
+              style: TextStyle(fontFamily: monoFamilyOf(context), fontSize: 12),
             ),
           ),
         ],

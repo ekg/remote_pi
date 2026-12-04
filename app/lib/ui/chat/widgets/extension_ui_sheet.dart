@@ -401,7 +401,7 @@ class _ExtensionUiSheetState extends State<ExtensionUiSheet> {
                 child: Text(
                   o.preview!,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 12,
                     color: colors.text,
                   ),

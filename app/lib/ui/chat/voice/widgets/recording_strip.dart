@@ -119,7 +119,7 @@ class _RecordingStripState extends State<RecordingStrip>
           _timer,
           key: const Key('recording-strip-timer'),
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 13,
             color: timerColor,
             fontWeight: FontWeight.w500,
@@ -215,7 +215,7 @@ class _SlideToCancelHint extends StatelessWidget {
         Text(
           'slide to cancel',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 11,
             color: colors.muted,
           ),
@@ -237,7 +237,7 @@ class _CancelHint extends StatelessWidget {
         Text(
           'release to cancel',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 12,
             color: colors.error,
             fontWeight: FontWeight.w500,

@@ -75,7 +75,7 @@ class HomeFilterTabs extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: selected ? colors.onAccent : colors.muted,
@@ -86,7 +86,7 @@ class HomeFilterTabs extends StatelessWidget {
               Text(
                 '$count',
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: selected ? colors.onAccent : colors.muted2,
@@ -142,7 +142,7 @@ class HomeFilterEmptyState extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     color: colors.muted2,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -153,7 +153,7 @@ class HomeFilterEmptyState extends StatelessWidget {
                   subtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     color: colors.muted,
                     fontSize: 11,
                     height: 1.4,

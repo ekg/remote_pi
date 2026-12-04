@@ -132,7 +132,7 @@ class _PasteQrSheetBodyState extends State<_PasteQrSheetBody> {
             Text(
               'Paste pairing code',
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: colors.text,
@@ -143,7 +143,7 @@ class _PasteQrSheetBodyState extends State<_PasteQrSheetBody> {
               "Can't scan the QR? Paste the text from your Mac terminal "
               "below. It starts with remotepi://pair?…",
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 11,
                 color: colors.muted,
                 height: 1.4,
@@ -159,7 +159,7 @@ class _PasteQrSheetBodyState extends State<_PasteQrSheetBody> {
               textCapitalization: TextCapitalization.none,
               keyboardType: TextInputType.url,
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 12,
                 color: colors.text,
               ),
@@ -167,7 +167,7 @@ class _PasteQrSheetBodyState extends State<_PasteQrSheetBody> {
                 isDense: true,
                 hintText: 'remotepi://pair?t=…',
                 hintStyle:
-                    TextStyle(fontFamily: kMonoFamily, color: colors.muted),
+                    TextStyle(fontFamily: monoFamilyOf(context), color: colors.muted),
                 filled: true,
                 fillColor: colors.surface,
                 contentPadding: const EdgeInsets.symmetric(
@@ -196,7 +196,7 @@ class _PasteQrSheetBodyState extends State<_PasteQrSheetBody> {
                     label: Text(
                       'Paste from clipboard',
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 12,
                         color: colors.accent,
                       ),
@@ -224,10 +224,10 @@ class _PasteQrSheetBodyState extends State<_PasteQrSheetBody> {
                   borderRadius: BorderRadius.all(Radius.circular(6)),
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'Pair',
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),

@@ -146,6 +146,61 @@ class AppColors extends ThemeExtension<AppColors> {
     inputFill: Color(0xFFF0F0F2),
   );
 
+  /// Material 3 / Android 12+ dynamic color — derive the semantic tokens
+  /// from a platform-provided [ColorScheme] (wallpaper-derived) or a
+  /// `ColorScheme.fromSeed` fallback.
+  ///
+  /// This keeps every existing widget working unchanged: they still read
+  /// `context.colors.*`, but the values now track the user's wallpaper instead
+  /// of the built-in palette. Tokens map onto the closest M3 role:
+  ///
+  /// | token | M3 role |
+  /// |---|---|
+  /// | bg / text | surface / onSurface |
+  /// | surface / inputFill | surfaceContainerLow / surfaceContainerHigh |
+  /// | border | outlineVariant |
+  /// | muted / muted2 | onSurfaceVariant / onSurface |
+  /// | accent / onAccent | primary / onPrimary |
+  /// | error / onError | error / onError |
+  /// | success / warning / working | tertiary-family tones |
+  /// | codeBg | surfaceContainerHighest |
+  /// | userBubble | secondaryContainer |
+  ///
+  /// [ColorScheme.primary] can be very light for some seeds, so accent-on-
+  /// background contrast is repaired by picking [ColorScheme.onPrimary] for
+  /// filled surfaces and keeping text tokens on `onSurface`.
+  factory AppColors.fromScheme(ColorScheme s) {
+    final dark = s.brightness == Brightness.dark;
+    return AppColors(
+      bg: s.surface,
+      surface: s.surfaceContainerLow,
+      border: s.outlineVariant,
+      text: s.onSurface,
+      // Material 3 has no second muted tone; onSurfaceVariant is the correct
+      // (already contrast-checked) de-emphasis, and onSurface at reduced
+      // opacity would break the "colors only from the theme" rule.
+      muted: s.onSurfaceVariant,
+      muted2: dark
+          ? Color.alphaBlend(s.onSurface.withValues(alpha: 0.78), s.surface)
+          : Color.alphaBlend(s.onSurface.withValues(alpha: 0.82), s.surface),
+      accent: s.primary,
+      onAccent: s.onPrimary,
+      highlight: s.tertiary,
+      success: dark ? const Color(0xFF6CD28A) : const Color(0xFF1E7A41),
+      error: s.error,
+      warning: dark ? const Color(0xFFFFB300) : const Color(0xFF9A6300),
+      // "Working" is the app's running-turn accent — the M3 way to express
+      // "in progress" is the tertiary container's content color.
+      working: s.tertiary,
+      codeBg: s.surfaceContainerHighest,
+      userBubble: s.secondaryContainer,
+      modelBadgeBg: s.surfaceContainerHigh,
+      modelBadgeBorder: s.outlineVariant,
+      denyBorder: s.outlineVariant,
+      inputFill: s.surfaceContainerHigh,
+    );
+  }
+
   @override
   AppColors copyWith({
     Color? bg,

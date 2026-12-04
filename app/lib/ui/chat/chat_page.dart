@@ -168,7 +168,7 @@ class ChatPage extends StatelessWidget {
                 Text(
                   _truncate(roomName, 28),
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 13,
                     color: colors.text,
                     letterSpacing: -0.2,
@@ -184,7 +184,7 @@ class ChatPage extends StatelessWidget {
                         _truncate(peerLabel, 24),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 10,
                           color: colors.muted,
                         ),
@@ -225,7 +225,7 @@ class ChatPage extends StatelessWidget {
                             Text(
                               label,
                               style: TextStyle(
-                                fontFamily: kMonoFamily,
+                                fontFamily: monoFamilyOf(context),
                                 fontSize: 10,
                                 color: color,
                               ),
@@ -291,7 +291,7 @@ class ChatPage extends StatelessWidget {
           title: Text(
             'Session info',
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 15,
               color: colors.text,
             ),
@@ -314,7 +314,7 @@ class ChatPage extends StatelessWidget {
               onPressed: () => Navigator.of(dCtx).pop(),
               child: Text(
                 'Close',
-                style: TextStyle(fontFamily: kMonoFamily, color: colors.accent),
+                style: TextStyle(fontFamily: monoFamilyOf(context), color: colors.accent),
               ),
             ),
           ],
@@ -744,7 +744,7 @@ class _InfoRow extends StatelessWidget {
           Text(
             label.toUpperCase(),
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 10,
               color: colors.muted,
               letterSpacing: 0.4,
@@ -754,7 +754,7 @@ class _InfoRow extends StatelessWidget {
           SelectableText(
             value,
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 13,
               color: colors.text,
             ),

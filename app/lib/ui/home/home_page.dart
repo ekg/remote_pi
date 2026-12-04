@@ -232,7 +232,7 @@ class HomePage extends StatelessWidget {
         Text(
           'Relay',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             color: colors.text,
             fontSize: 13,
           ),
@@ -241,7 +241,7 @@ class HomePage extends StatelessWidget {
         Text(
           '·',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             color: colors.muted,
             fontSize: 13,
           ),
@@ -250,7 +250,7 @@ class HomePage extends StatelessWidget {
         Text(
           statusLabel,
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             color: statusColor,
             fontSize: 13,
           ),
@@ -446,7 +446,7 @@ class HomePage extends StatelessWidget {
           content: TextField(
             controller: controller,
             autofocus: true,
-            style: TextStyle(color: colors.text, fontFamily: kMonoFamily),
+            style: TextStyle(color: colors.text, fontFamily: monoFamilyOf(context)),
             decoration: InputDecoration(
               hintText: it.room.cwd ?? 'Session',
               hintStyle: TextStyle(color: colors.muted),
@@ -601,7 +601,7 @@ class _LonelyEmptyState extends StatelessWidget {
                 Text(
                   'Nothing here…',
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     color: colors.muted2,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -612,7 +612,7 @@ class _LonelyEmptyState extends StatelessWidget {
                   'When a paired Pi opens a session, it shows up here.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     color: colors.muted,
                     fontSize: 11,
                     height: 1.4,

@@ -22,7 +22,7 @@ class PeerSectionHeader extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
-          fontFamily: kMonoFamily,
+          fontFamily: monoFamilyOf(context),
           fontSize: 11,
           color: colors.muted,
           fontWeight: FontWeight.w600,

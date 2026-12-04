@@ -84,7 +84,7 @@ class _PairStepState extends State<PairStep> {
           Text(
             'Connect to your device',
             style: TextStyle(
-              fontFamily: kMonoFamily,
+              fontFamily: monoFamilyOf(context),
               fontSize: 16,
               color: colors.text,
               fontWeight: FontWeight.w600,
@@ -94,7 +94,7 @@ class _PairStepState extends State<PairStep> {
           Text(
             'On your computer (Mac, Linux, or Windows), open Pi and run:',
             style: TextStyle(
-                fontFamily: kMonoFamily, fontSize: 11, color: colors.muted),
+                fontFamily: monoFamilyOf(context), fontSize: 11, color: colors.muted),
           ),
           const SizedBox(height: 6),
           Container(
@@ -107,7 +107,7 @@ class _PairStepState extends State<PairStep> {
             child: Text(
               '/remote-pi pair',
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 13,
                 color: colors.accent,
               ),
@@ -117,7 +117,7 @@ class _PairStepState extends State<PairStep> {
           Text(
             'Scan the QR code that appears:',
             style: TextStyle(
-                fontFamily: kMonoFamily, fontSize: 11, color: colors.muted),
+                fontFamily: monoFamilyOf(context), fontSize: 11, color: colors.muted),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -136,7 +136,7 @@ class _PairStepState extends State<PairStep> {
               label: Text(
                 "Can't scan? Paste code instead",
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 12,
                   color: colors.accent,
                 ),
@@ -163,7 +163,7 @@ class _PairStepState extends State<PairStep> {
                 ),
                 child: Text(
                   'Back',
-                  style: TextStyle(fontFamily: kMonoFamily, fontSize: 13),
+                  style: TextStyle(fontFamily: monoFamilyOf(context), fontSize: 13),
                 ),
               ),
               const Spacer(),
@@ -179,7 +179,7 @@ class _PairStepState extends State<PairStep> {
                 child: Text(
                   'Scan later',
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -269,7 +269,7 @@ class _StatusOverlay extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontFamily: kMonoFamily, fontSize: 12, color: colors.text),
+                    fontFamily: monoFamilyOf(context), fontSize: 12, color: colors.text),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -283,7 +283,7 @@ class _StatusOverlay extends StatelessWidget {
                 child: Text(
                   actionLabel!,
                   style:
-                      TextStyle(fontFamily: kMonoFamily, fontSize: 12),
+                      TextStyle(fontFamily: monoFamilyOf(context), fontSize: 12),
                 ),
               ),
             ],

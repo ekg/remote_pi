@@ -26,7 +26,11 @@ class AgentMarkdown extends StatelessWidget {
     final typo = context.typo;
     final markdown = GptMarkdown(
       data,
-      style: typo.mono,
+      // Readability: agent prose renders in the user's body font at the chosen
+      // line height. It used to inherit `typo.mono`, which made multi-paragraph
+      // answers dense and hard to scan; inline and fenced code stay monospace
+      // via `highlightBuilder` / `_CodeBlock` below.
+      style: typo.assistantBody,
       onLinkTap: (url, _) => _openLink(context, url),
       // Inline `code` — subtle highlight, keeps the baseline.
       highlightBuilder: (context, text, style) => Text(
@@ -87,7 +91,7 @@ class _CodeBlock extends StatelessWidget {
                   child: Text(
                     language.isEmpty ? 'code' : language,
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: typo.mono.fontFamily,
                       fontSize: 10,
                       color: colors.muted,
                       letterSpacing: 0.3,

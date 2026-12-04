@@ -148,7 +148,7 @@ class CompactionBubble extends StatelessWidget {
                     child: Text(
                       'Context compacted',
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 12,
                         color: colors.text,
                         fontWeight: FontWeight.w600,
@@ -159,7 +159,7 @@ class CompactionBubble extends StatelessWidget {
                     Text(
                       '~$tokens tokens',
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 11,
                         color: colors.muted,
                       ),
@@ -171,7 +171,7 @@ class CompactionBubble extends StatelessWidget {
                 Text(
                   summary,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 12,
                     color: colors.muted2,
                   ),

@@ -126,7 +126,7 @@ class _NicknameSheetState extends State<_NicknameSheet> {
                 autofocus: true,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _save(),
-                style: TextStyle(color: colors.text, fontFamily: kMonoFamily),
+                style: TextStyle(color: colors.text, fontFamily: monoFamilyOf(context)),
                 decoration: InputDecoration(
                   hintText: _placeholder,
                   hintStyle: TextStyle(color: colors.muted),

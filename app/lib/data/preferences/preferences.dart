@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:app/ui/core/themes/app_font_scale.dart';
+import 'package:app/ui/core/themes/app_ui_style.dart';
 
 /// App-wide UI preferences (persisted across launches).
 ///
@@ -18,6 +19,8 @@ class Preferences extends ChangeNotifier {
   bool _onboardingCompleted = false;
   ThemeMode _themeMode = ThemeMode.system;
   AppFontScale _fontScale = AppFontScale.standard;
+  // Material 3 redesign — user-adjustable typography + density.
+  AppUiStyle _uiStyle = const AppUiStyle();
 
   Preferences([FlutterSecureStorage? store])
       : _store = store ?? const FlutterSecureStorage();
@@ -28,6 +31,10 @@ class Preferences extends ChangeNotifier {
   static const _kOnboardingCompletedKey = 'prefs.onboarding_completed';
   static const _kThemeModeKey = 'prefs.theme_mode';
   static const _kFontScaleKey = 'prefs.font_scale';
+  static const _kSansFontKey = 'prefs.sans_font';
+  static const _kMonoFontKey = 'prefs.mono_font';
+  static const _kLineHeightKey = 'prefs.line_height';
+  static const _kDensityKey = 'prefs.density';
 
   /// True → chat hides `ToolEvent` rows (only user/assistant text remain).
   bool get hideToolCalls => _hideToolCalls;
@@ -84,6 +91,12 @@ class Preferences extends ChangeNotifier {
   /// `copyWith(fontSize: …)` overrides that a typography-only change would miss.
   AppFontScale get fontScale => _fontScale;
 
+  /// Material 3 redesign — the user's font-family, line-height and display
+  /// density choices as one bundle. `MaterialApp` feeds this to
+  /// `buildLightTheme`/`buildDarkTheme`, so a change re-themes the whole app
+  /// without a restart.
+  AppUiStyle get uiStyle => _uiStyle;
+
   /// Hydrate from secure storage. Safe to call multiple times.
   Future<void> load() async {
     var changed = false;
@@ -126,6 +139,19 @@ class Preferences extends ChangeNotifier {
     final scale = AppFontScale.fromName(await _store.read(key: _kFontScaleKey));
     if (scale != _fontScale) {
       _fontScale = scale;
+      changed = true;
+    }
+
+    final style = AppUiStyle(
+      sansFont: AppSansFont.fromName(await _store.read(key: _kSansFontKey)),
+      monoFont: AppMonoFont.fromName(await _store.read(key: _kMonoFontKey)),
+      lineHeight: AppLineHeight.fromName(
+        await _store.read(key: _kLineHeightKey),
+      ),
+      density: AppDensity.fromName(await _store.read(key: _kDensityKey)),
+    );
+    if (style != _uiStyle) {
+      _uiStyle = style;
       changed = true;
     }
 
@@ -207,6 +233,37 @@ class Preferences extends ChangeNotifier {
     if (_fontScale == value) return;
     _fontScale = value;
     await _store.write(key: _kFontScaleKey, value: value.name);
+    notifyListeners();
+  }
+
+  /// Persist one typography/density choice. Each field has its own storage key
+  /// so a partially-written migration can never corrupt the other three.
+  Future<void> setSansFont(AppSansFont value) =>
+      _setUiStyle(_uiStyle.copyWith(sansFont: value), _kSansFontKey, value.name);
+
+  Future<void> setMonoFont(AppMonoFont value) =>
+      _setUiStyle(_uiStyle.copyWith(monoFont: value), _kMonoFontKey, value.name);
+
+  Future<void> setLineHeight(AppLineHeight value) => _setUiStyle(
+    _uiStyle.copyWith(lineHeight: value),
+    _kLineHeightKey,
+    value.name,
+  );
+
+  Future<void> setDensity(AppDensity value) => _setUiStyle(
+    _uiStyle.copyWith(density: value),
+    _kDensityKey,
+    value.name,
+  );
+
+  Future<void> _setUiStyle(
+    AppUiStyle next,
+    String key,
+    String value,
+  ) async {
+    if (next == _uiStyle) return;
+    _uiStyle = next;
+    await _store.write(key: key, value: value);
     notifyListeners();
   }
 

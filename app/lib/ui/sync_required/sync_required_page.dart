@@ -65,7 +65,7 @@ class _SyncRequiredPageState extends State<SyncRequiredPage> {
               Text(
                 'Sync required',
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                   color: colors.text,
@@ -75,7 +75,7 @@ class _SyncRequiredPageState extends State<SyncRequiredPage> {
               Text(
                 why,
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 12,
                   color: colors.muted2,
                   height: 1.4,
@@ -85,7 +85,7 @@ class _SyncRequiredPageState extends State<SyncRequiredPage> {
               Text(
                 'To enable, on this device:',
                 style: TextStyle(
-                  fontFamily: kMonoFamily,
+                  fontFamily: monoFamilyOf(context),
                   fontSize: 11,
                   color: colors.muted,
                   fontWeight: FontWeight.w600,
@@ -127,7 +127,7 @@ class _SyncRequiredPageState extends State<SyncRequiredPage> {
                     : Text(
                         'Check again',
                         style: TextStyle(
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -208,7 +208,7 @@ class _RequirementCard extends StatelessWidget {
             child: Text(
               '$index',
               style: TextStyle(
-                fontFamily: kMonoFamily,
+                fontFamily: monoFamilyOf(context),
                 fontSize: 11,
                 color: colors.accent,
                 fontWeight: FontWeight.w600,
@@ -223,7 +223,7 @@ class _RequirementCard extends StatelessWidget {
                 Text(
                   requirement.title,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 13,
                     color: colors.text,
                     fontWeight: FontWeight.w600,
@@ -233,7 +233,7 @@ class _RequirementCard extends StatelessWidget {
                 Text(
                   requirement.path,
                   style: TextStyle(
-                    fontFamily: kMonoFamily,
+                    fontFamily: monoFamilyOf(context),
                     fontSize: 11,
                     color: colors.muted2,
                     height: 1.4,
@@ -244,7 +244,7 @@ class _RequirementCard extends StatelessWidget {
                   Text(
                     requirement.note!,
                     style: TextStyle(
-                      fontFamily: kMonoFamily,
+                      fontFamily: monoFamilyOf(context),
                       fontSize: 10.5,
                       color: colors.muted,
                       height: 1.4,

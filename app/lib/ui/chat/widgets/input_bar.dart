@@ -408,7 +408,7 @@ class _InputBarState extends State<InputBar> {
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
                       style: TextStyle(
-                        fontFamily: kMonoFamily,
+                        fontFamily: monoFamilyOf(context),
                         fontSize: 13,
                         color: colors.text,
                       ),
@@ -423,7 +423,7 @@ class _InputBarState extends State<InputBar> {
                             : 'Send a message…',
                         hintStyle: TextStyle(
                           color: colors.muted,
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -564,7 +564,7 @@ class _QueuedMessagePreview extends StatelessWidget {
                         editable ? 'Queued. Tap to edit.' : 'Queued follow-up.',
                         style: TextStyle(
                           color: colors.accent,
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -576,7 +576,7 @@ class _QueuedMessagePreview extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: colors.text,
-                          fontFamily: kMonoFamily,
+                          fontFamily: monoFamilyOf(context),
                           fontSize: 12,
                           height: 1.25,
                         ),
@@ -746,7 +746,7 @@ class _TranscribingStrip extends StatelessWidget {
         Text(
           'transcribing…',
           style: TextStyle(
-            fontFamily: kMonoFamily,
+            fontFamily: monoFamilyOf(context),
             fontSize: 12,
             color: colors.muted2,
           ),
