@@ -70,8 +70,20 @@ Future<void> loadScreenshotFonts() async {
   }
   // The app's icon set ships its own face in the pub cache; without it every
   // glyph renders as a box.
-  final lucide = _pubCacheAsset('lucide_icons_flutter', 'assets/lucide.ttf');
-  if (lucide != null) await load('Lucide', [lucide]);
+  // Fonts declared by a package resolve as `packages/<pkg>/<family>`, which is
+  // what `IconData.fontPackage` produces at runtime. The icon set ships one
+  // face per weight (Lucide100…Lucide600).
+  for (final entry in {
+    'Lucide': 'assets/lucide.ttf',
+    'Lucide400': 'assets/build_font/LucideVariable-w400.ttf',
+    'Lucide500': 'assets/build_font/LucideVariable-w500.ttf',
+    'Lucide600': 'assets/build_font/LucideVariable-w600.ttf',
+  }.entries) {
+    final f = _pubCacheAsset('lucide_icons_flutter', entry.value);
+    if (f != null) {
+      await load('packages/lucide_icons_flutter/${entry.key}', [f]);
+    }
+  }
 }
 
 /// Newest `<package>-<version>/<relative>` under the pub cache, if present.

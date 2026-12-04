@@ -21,10 +21,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeIme implements ImeVoiceService {
-  _FakeIme({this.available = true, this.sendSucceeds = true});
+  _FakeIme({this.available = true});
 
   bool available;
-  bool sendSucceeds;
+  /// Whether the platform accepts a command. False models "no input
+  /// connection yet", which the composer reports as a failure after a retry.
+  bool sendSucceeds = true;
   final _states = StreamController<ImeVoiceState>.broadcast();
   final List<String> calls = [];
   int pickerOpens = 0;
@@ -314,6 +316,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.text, 'ship the fork');
       expect(state.mounted, isTrue);
+    });
+
+    testWidgets('a rejected command surfaces a hint instead of hanging',
+        (tester) async {
+      final ime = _FakeIme()..sendSucceeds = false;
+      final hints = <VoiceHint>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: InputBar(
+              onSend: (_) {},
+              imeVoice: ime,
+              onVoiceHint: hints.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('ime-mic-button')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+      // Two attempts (the button retries once for a keyboard still animating
+      // in), then a visible failure — never a silent no-op.
+      expect(ime.calls.where((c) => c == 'start'), hasLength(2));
+      expect(hints, [VoiceHint.recognitionFailed]);
     });
 
     testWidgets('long-press cancels an in-flight recording', (tester) async {

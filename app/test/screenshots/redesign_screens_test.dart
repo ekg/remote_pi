@@ -12,8 +12,13 @@
 // selected type settings, and the new Typography settings section. Using
 // goldens (rather than a device) keeps them reproducible in CI on any machine.
 
+import 'dart:async';
+
 import 'package:app/data/preferences/preferences.dart';
+import 'package:app/data/voice/ime_voice_service.dart';
 import 'package:app/domain/session_state.dart';
+import 'package:app/ui/chat/widgets/ime_mic_button.dart';
+import 'package:app/ui/chat/widgets/input_bar.dart';
 import 'package:app/ui/chat/widgets/message_bubble.dart';
 import 'package:app/ui/core/themes/themes.dart';
 import 'package:app/ui/settings/widgets/typography_section.dart';
@@ -56,6 +61,29 @@ class _FakeStorage implements FlutterSecureStorage {
       _s[key] = value;
     }
   }
+}
+
+/// IME stub for the screenshots: reports available, records state pushes.
+class _ScreenshotIme implements ImeVoiceService {
+  final _states = StreamController<ImeVoiceState>.broadcast();
+  @override
+  Stream<ImeVoiceState> get states => _states.stream;
+  @override
+  Future<ImeAvailability> availability() async =>
+      const ImeAvailability(available: true, installed: true);
+  @override
+  Future<bool> start() async => true;
+  @override
+  Future<bool> stop() async => true;
+  @override
+  Future<bool> cancel() async => true;
+  @override
+  Future<void> showImePicker() async {}
+  @override
+  Future<void> openImeSettings() async {}
+  void emit(ImeVoiceState s) => _states.add(s);
+  @override
+  void dispose() => _states.close();
 }
 
 void main() {
@@ -195,6 +223,70 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/chat_readable_typography.png'),
+    );
+  });
+
+  testWidgets('composer — IME voice idle and recording', (tester) async {
+    // The persistent mic is the fork's voice affordance: idle next to Send,
+    // then recording (red, with the inline state strip).
+    final ime = _ScreenshotIme();
+    await tester.pumpWidget(
+      harness(
+        theme: buildDarkTheme(style: androidDefault),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: InputBar(onSend: (_) {}, imeVoice: ime),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/composer_ime_idle.png'),
+    );
+
+    ime.emit(const ImeVoiceState(ImeVoicePhase.recording));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/composer_ime_recording.png'),
+    );
+  });
+
+  testWidgets('mic button — idle, recording and transcribing', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        theme: buildLightTheme(style: androidDefault),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final s in const [
+              ImeVoiceState(ImeVoicePhase.idle),
+              ImeVoiceState(ImeVoicePhase.recording),
+              ImeVoiceState(ImeVoicePhase.transcribing),
+            ]) ...[
+              Row(
+                children: [
+                  ImeMicButton(
+                    state: s,
+                    enabled: true,
+                    onTap: () {},
+                    onCancel: () {},
+                  ),
+                  const SizedBox(width: 16),
+                  Text(s.phase.name.toUpperCase()),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/ime_mic_states.png'),
     );
   });
 
