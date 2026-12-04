@@ -42,6 +42,13 @@ export interface SelfRevokeOptions {
   /** This Pi's long-term Ed25519 pubkey, raw 32 bytes. */
   myPubkey: Uint8Array;
   intervalMs?: number;
+  /**
+   * How long an in-flight sweep may keep the next one waiting before it is
+   * abandoned (defaults to twice `intervalMs`, floor 30s).
+   *
+   * See `checkOnce` — a sweep that never settles used to starve the poller.
+   */
+  sweepStallMs?: number;
   /** Raw storage handle first; canonical runtime Owner identity second. */
   onRevoke?: (
     rawOwnerPubkey: string,
@@ -79,6 +86,8 @@ interface PendingRevocation {
 }
 
 const DEFAULT_INTERVAL_MS = 60_000;
+/** Floor for abandoning a stalled sweep, so a short interval can't thrash. */
+const SWEEP_STALL_FLOOR_MS = 30_000;
 
 function compareAscii(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -142,6 +151,13 @@ export class SelfRevoke {
   private readonly membershipByOwner = new Map<string, BoundOwnerMembership>();
   private previousTopology: MeshTopologySnapshot | null = null;
   private sweepInFlight: Promise<void> | null = null;
+  private sweepStartedAt = 0;
+  /**
+   * Incremented when a stalled sweep is abandoned, so the abandoned sweep's
+   * late publications are ignored instead of overwriting fresher state.
+   */
+  private sweepGeneration = 0;
+  private readonly sweepStallMs: number;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Invalidates authority held by an async sweep when this producer stops/re-pairs. */
   private lifecycleGeneration = 0;
@@ -152,6 +168,8 @@ export class SelfRevoke {
     this.myPubkey = new Uint8Array(opts.myPubkey);
     encodeEd25519PublicKey(this.myPubkey, "self public key");
     this.intervalMs = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
+    this.sweepStallMs =
+      opts.sweepStallMs ?? Math.max(this.intervalMs * 2, SWEEP_STALL_FLOOR_MS);
     this.onRevoke = opts.onRevoke;
     this.onAuthoritativeOwners = opts.onAuthoritativeOwners;
     this.onTopologyChanged = opts.onTopologyChanged;
@@ -190,24 +208,59 @@ export class SelfRevoke {
     return prior.catch(() => undefined).then(() => this.checkOnce());
   }
 
+  /**
+   * Runs one membership sweep, serialising concurrent callers.
+   *
+   * Field report (relay healthy, nothing restarted): a long-running Pi stopped
+   * seeing its cross-PC peers, and only `/remote-pi stop` + `/remote-pi start`
+   * refreshed the roster. Sweeps are serialised, so ONE sweep that never
+   * settles — a topology consumer that dropped the frame mid-await, a storage
+   * read that hangs — used to starve every later sweep for the life of the
+   * process. Same failure family as a stalled WebSocket handshake: an
+   * unsettled promise that silences everything after it.
+   *
+   * A sweep that exceeds `sweepStallMs` is therefore abandoned: it keeps
+   * running (it cannot be cancelled), but its publications are ignored
+   * (`sweepGeneration`) and the next caller starts a fresh sweep immediately.
+   */
   checkOnce(): Promise<void> {
-    if (this.sweepInFlight) return this.sweepInFlight;
+    if (
+      this.sweepInFlight &&
+      Date.now() - this.sweepStartedAt < this.sweepStallMs
+    ) {
+      return this.sweepInFlight;
+    }
+    if (this.sweepInFlight) {
+      this.sweepGeneration += 1; // orphan the stuck sweep's late writes
+      this.log.warn(
+        "[mesh] event=self_revoke_sweep_stalled — abandoning it so the roster can refresh",
+      );
+    }
     const generation = this.lifecycleGeneration;
-    const sweep = this._runSweep(generation).finally(() => {
+    const sweepGeneration = this.sweepGeneration;
+    this.sweepStartedAt = Date.now();
+    const sweep = this._runSweep(generation, sweepGeneration).finally(() => {
       if (this.sweepInFlight === sweep) this.sweepInFlight = null;
     });
     this.sweepInFlight = sweep;
     return sweep;
   }
 
-  private async _runSweep(generation: number): Promise<void> {
+  private async _runSweep(
+    generation: number,
+    sweepGeneration: number,
+  ): Promise<void> {
     let snapshot: readonly SelfRevokeStorageSnapshotRecord[];
     try {
       snapshot = await this.storage.snapshotOwnerPubkeys();
     } catch {
       if (!this._hasAuthority(generation)) return;
       this.log.error("[mesh] event=owner_list_unavailable");
-      await this._publishTopology(buildTopologySnapshot(this.myPubkey, this.membershipByOwner.values()), generation);
+      await this._publishTopology(
+        buildTopologySnapshot(this.myPubkey, this.membershipByOwner.values()),
+        generation,
+        sweepGeneration,
+      );
       return;
     }
     if (!this._hasAuthority(generation)) return;
@@ -235,6 +288,7 @@ export class SelfRevoke {
     await this._publishTopology(
       buildTopologySnapshot(this.myPubkey, this.membershipByOwner.values()),
       generation,
+      sweepGeneration,
     );
   }
 
@@ -475,8 +529,15 @@ export class SelfRevoke {
     }
   }
 
-  private async _publishTopology(next: MeshTopologySnapshot, generation: number): Promise<void> {
-    if (!this._hasAuthority(generation) || topologyEquals(this.previousTopology, next)) return;
+  private async _publishTopology(
+    next: MeshTopologySnapshot,
+    generation: number,
+    sweepGeneration: number,
+  ): Promise<void> {
+    if (!this._hasAuthority(generation)) return;
+    // A sweep abandoned as stalled must not publish over fresher state.
+    if (sweepGeneration !== this.sweepGeneration) return;
+    if (topologyEquals(this.previousTopology, next)) return;
     try {
       if (this.onTopologyChanged) {
         if (!this._hasAuthority(generation)) return;
