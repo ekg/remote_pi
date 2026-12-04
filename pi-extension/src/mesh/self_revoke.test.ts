@@ -769,3 +769,135 @@ describe("SelfRevoke failure isolation", () => {
     expect(onTopologyChanged.mock.calls[0]![0].siblings).toEqual([]);
   });
 });
+
+describe("SelfRevoke poller recovery (roster staleness)", () => {
+  // Field report: a long-running Pi stopped seeing its cross-PC peers and only
+  // `/remote-pi stop` + `/remote-pi start` refreshed the roster, with the relay
+  // healthy and restarting nothing. The poller serialises sweeps behind
+  // `sweepInFlight`, so ONE sweep that never settles (a wedged topology
+  // consumer, a stalled storage read) used to starve every later sweep for the
+  // life of the process: the roster could never refresh again.
+  test("a sweep stuck in its topology callback does not block later sweeps", async () => {
+    vi.useFakeTimers();
+    try {
+      const owner = generateEd25519Keypair();
+      const self = generateEd25519Keypair();
+      const sibling = generateEd25519Keypair();
+
+      // The Owner blob starts with one sibling label and changes once the
+      // poller has recovered — so the final assertion can distinguish "alive
+      // and publishing changes" from "publishing the same thing again".
+      let label = "Alpha";
+      let version = 1;
+      const get = vi.fn(async () =>
+        makeEnvelope(owner, version, [
+          { remoteEpk: standardKey(self), nickname: "Self" },
+          { remoteEpk: standardKey(sibling), nickname: label },
+        ]),
+      );
+
+      // First publish never resolves (models a consumer that dropped the
+      // topology mid-await); later ones resolve normally.
+      let releaseFirst: (() => void) | null = null;
+      const onTopologyChanged = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<void>((resolve) => {
+              releaseFirst = resolve;
+            }),
+        )
+        .mockResolvedValue(undefined);
+
+      const revoker = new SelfRevoke({
+        client: client(get),
+        storage: storage(vi.fn().mockResolvedValue([standardKey(owner)])),
+        myPubkey: self.publicKey,
+        intervalMs: 1_000,
+        // The production default is max(2 x interval, 30s); pinned here so the
+        // recovery path is exercised deterministically rather than after 30s.
+        sweepStallMs: 1_500,
+        onTopologyChanged,
+        log: defaultLog(),
+      });
+
+      revoker.start(); // first sweep hangs inside onTopologyChanged
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(onTopologyChanged).toHaveBeenCalledTimes(1);
+      expect(releaseFirst).toBeTypeOf("function");
+
+      // After the stall budget the next tick must make progress instead of
+      // re-awaiting the wedged promise forever: the roster refreshes.
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(onTopologyChanged.mock.calls.length).toBeGreaterThan(1);
+      const afterRecovery = onTopologyChanged.mock.calls.length;
+
+      // The abandoned sweep resolving late must not tear anything down.
+      releaseFirst?.();
+      await vi.advanceTimersByTimeAsync(0);
+
+      // …and the poller keeps publishing real changes afterwards.
+      label = "Zulu";
+      version = 2; // the Owner blob moved on while the poller was recovering
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(onTopologyChanged.mock.calls.length).toBeGreaterThan(afterRecovery);
+      expect(
+        onTopologyChanged.mock.calls.at(-1)![0].siblings[0],
+      ).toMatchObject({ pcLabel: "Zulu" });
+
+      revoker.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The same field report had the relay healthy throughout, so the roster must
+  // also recover from *transient* fetch failures without any restart: the
+  // poller keeps sweeping, and a later successful sweep republishes.
+  test("a transient fetch failure is retried and the roster recovers", async () => {
+    vi.useFakeTimers();
+    try {
+      const owner = generateEd25519Keypair();
+      const self = generateEd25519Keypair();
+      const sibling = generateEd25519Keypair();
+      let fail = true;
+      const get = vi.fn(async () => {
+        if (fail) throw new Error("relay unreachable");
+        return makeEnvelope(owner, 1, [
+          { remoteEpk: standardKey(self), nickname: "Self" },
+          { remoteEpk: standardKey(sibling), nickname: "Peer" },
+        ]);
+      });
+      const onTopologyChanged = vi.fn();
+      const revoker = new SelfRevoke({
+        client: client(get),
+        storage: storage(vi.fn().mockResolvedValue([standardKey(owner)])),
+        myPubkey: self.publicKey,
+        intervalMs: 1_000,
+        onTopologyChanged,
+        log: defaultLog(),
+      });
+
+      revoker.start(); // start() sweeps immediately, then every intervalMs
+      await vi.advanceTimersByTimeAsync(1_000);
+      // Unreachable relay → no siblings, and the sweep did not wedge: the
+      // next tick still reached the client.
+      expect(get.mock.calls.length).toBeGreaterThanOrEqual(2);
+      for (const [snapshot] of onTopologyChanged.mock.calls) {
+        expect(snapshot.siblings, "no cross-PC peer known yet").toEqual([]);
+      }
+
+      fail = false;
+      await vi.advanceTimersByTimeAsync(1_000);
+      // Recovered without any restart: the sibling appears.
+      expect(onTopologyChanged).toHaveBeenCalled();
+      expect(
+        onTopologyChanged.mock.calls.at(-1)![0].siblings,
+      ).toHaveLength(1);
+
+      revoker.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
