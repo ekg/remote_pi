@@ -20,6 +20,18 @@ words.** Preparing everything is always allowed; triggering is not.
 account: a URL request and an account-level publication are different risk
 classes. The correct sequence is: prepare → ask once → wait → act.
 
+## Operator decision (2026-12-04)
+
+**Keep the fork public.** `ekg/remote_pi` stays as-is: no visibility change, no
+deletion. Recorded here so this document reflects the real state rather than
+the pending one.
+
+Still requiring explicit approval, and still not done:
+
+* no pull requests have been opened against `jacobaraujo7/remote_pi`;
+* publishing a *new* repository, or pushing to `triggered-whisper`'s upstream,
+  would need the same approval again.
+
 ## State as of writing
 
 * Fork `ekg/remote_pi` exists and is **public**: 12 branches
