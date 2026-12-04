@@ -19,6 +19,7 @@ import 'package:app/data/transport/ws_transport.dart';
 import 'package:app/data/update/secure_dismissed_update_store.dart';
 import 'package:app/data/update/update_checker_impl.dart';
 import 'package:app/data/update/url_launcher_opener.dart';
+import 'package:app/data/voice/ime_voice_service.dart';
 import 'package:app/data/voice/speech_service.dart';
 import 'package:app/domain/contracts/dismissed_update_store.dart';
 import 'package:app/domain/contracts/update_checker.dart';
@@ -103,6 +104,12 @@ Future<void> setupDependencies() async {
   // injector disposes it at app teardown. VoiceInputViewModel never
   // disposes it (it only stops/cancels sessions).
   _injector.addService<SpeechService>(() => SpeechToTextService());
+
+  // Android-first fork — voice through an independently installed Triggered
+  // Whisper IME. Singleton for the same reason: it holds the EventChannel
+  // subscription that reports recording state, and it must survive
+  // navigations. Resolves to an "unsupported" availability off-Android.
+  _injector.addService<ImeVoiceService>(() => PlatformImeVoiceService());
 
   // Plan 30 — image picker + on-device JPEG compression. Stateless, no
   // dispose hook needed.

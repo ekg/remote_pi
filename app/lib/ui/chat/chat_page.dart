@@ -1,4 +1,5 @@
 import 'package:app/data/preferences/preferences.dart';
+import 'package:app/data/voice/ime_voice_service.dart';
 import 'package:app/domain/session_state.dart';
 import 'package:app/pairing/storage.dart';
 import 'package:app/protocol/protocol.dart';
@@ -20,6 +21,19 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+
+/// The IME voice service, or null when this build/platform has none.
+///
+/// Deliberately tolerant: the Triggered Whisper integration is optional
+/// (Android + IME installed), so a missing provider must degrade to "no IME
+/// mic" rather than break the whole chat screen.
+ImeVoiceService? imeVoiceOrNull(BuildContext context) {
+  try {
+    return Provider.of<ImeVoiceService>(context, listen: false);
+  } on ProviderNotFoundException {
+    return null;
+  }
+}
 
 class ChatPage extends StatelessWidget {
   /// Plan/24-fix-title: optional title hint passed via `go_router`
@@ -452,6 +466,11 @@ class ChatPage extends StatelessWidget {
       // so a read() is enough here.
       voice: context.read<VoiceInputViewModel>(),
       onVoiceHint: (hint) => _handleVoiceHint(context, hint),
+      // Android-first fork — mic that drives the Triggered Whisper IME. The
+      // transcript lands in this composer and is never auto-sent. Optional on
+      // purpose: the service is Android-only, and widget tests (plus any
+      // platform without the bridge) simply get no IME mic.
+      imeVoice: imeVoiceOrNull(context),
       // Plan/30 — image attachments. takeImageForSend() reads + clears the
       // attached image so the inline image rides along with the (optionally
       // empty) caption. Attach-button gating by vision / already-attached is
