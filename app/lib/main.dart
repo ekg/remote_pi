@@ -66,6 +66,12 @@ class _RemotePiAppState extends State<RemotePiApp> with WidgetsBindingObserver {
         meshSync.startPolling();
         // ignore: unawaited_futures
         meshSync.pullOnDemand();
+        // Android background suspension stops timers and usually leaves the
+        // relay socket half-open, so a "Retrying in 30s" (or a stale
+        // "Online") is what greets the user on return. Reconnect immediately
+        // instead of waiting out the backoff.
+        // ignore: unawaited_futures
+        injector.get<ConnectionManager>().reconnectNow();
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
