@@ -66,6 +66,44 @@ modified on upstream `main` since before each PR was authored, so all apply clea
 | **#189** | fix(pi-extension): retry the cross-PC bridge attach instead of stranding it | open, **approved** (Labyrinth0419) | index.ts, bridge.ts, mesh_node.ts + test | **Integrate.** Bridge attach is event-driven; an injected relay has *no* retry path and `attachBridge` resolves even when the attach silently bailed (follower, broker not ready). Field evidence: ~19 h with zero cross-PC frames. Adds bounded 2s→60s `_scheduleBridgeAttachRetry`, clearer logging. 1 regression test. |
 | **#332** | fix(app): keep the full voice transcript and report recognizer errors | open | speech_service.dart, chat_page.dart, voice_input_viewmodel.dart, input_bar.dart + 3 tests | **Integrate (app side).** Android recognizer restarts results after each pause and the app kept only the newest segment, dropping most of a hold-to-talk utterance; text was also taken ~2 s before the final result. Adds per-capture segment accumulation, ≤3 s final-result wait, error mapping to snackbars. Prerequisite ground for §4. 3 test files. |
 
+## Live reproduction of the #313 failure (measured, not just read)
+
+Run against the client compiled from each tree, with a plain TCP listener that
+accepts and then stays silent — the shape of every real-world variant (hung
+relay process, black-holed firewall/NAT, load balancer with a dead upstream):
+
+| build | `RelayClient.connect()` outcome |
+|---|---|
+| upstream `main` | **never settles** (15 s deadline hit) → agent stranded; every later `/remote-pi …` command queues behind it, including `/remote-pi stop`; recovery requires restarting Pi |
+| `reliability/pr313-handshake-timeout` | rejects after **10 006 ms**: `relay handshake timeout after 10000ms (no WS upgrade from <url>)` → ordinary, visible, retryable failure (and #128 then retries it with the 1 s→30 s ladder) |
+
+Reproduce: `pnpm --dir pi-extension build && node pi-extension/scripts/repro-313-handshake-stall.mjs`
+(exit 1 = bug present, 0 = client behaved). Details in
+`docs/reliability-verification.md`.
+
+### Deployment evidence from a live mesh (reported 2026-12-04)
+
+A 7-agent fleet on one self-hosted relay reported the phone "keeps falling
+offline" and a Pi that stopped seeing cross-PC peers until `/remote-pi stop` +
+`start`. Relay ledger: **one continuous process, zero restarts** across the
+window, health checks green, PC clients connected throughout. That rules out
+relay restarts as the trigger and points at client-side reconnect behaviour and
+Android background management — see the mobile-side failure model in
+`docs/reliability-verification.md`, and the membership-poller fix below.
+
+### Additional finding: the membership poller could be starved permanently
+
+The same class of defect as #313 existed one layer up. `SelfRevoke` serialises
+membership sweeps behind a single `sweepInFlight` promise with no deadline, so
+**one** sweep that never settles (a topology consumer that dropped the frame
+mid-await, a hung storage read) starves every later sweep for the life of the
+process — the cross-PC roster can never refresh, and only a stop/start brings it
+back. Fixed in `reliability/poller-stall-guard`: a sweep past its stall budget
+(default `max(2 × interval, 30 s)`) is abandoned, its late publications are
+ignored (generation guard), and the next tick starts a fresh sweep. Regression
+tests: a wedged callback no longer blocks later sweeps, and a transient fetch
+failure recovers without a restart.
+
 ## Integration plan (summary; full plan in `docs/integration-plan.md`)
 
 1. One modular branch per PR (rebased on upstream `main`) so each can be contributed upstream

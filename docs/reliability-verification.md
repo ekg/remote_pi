@@ -58,10 +58,58 @@ Plus the upstream PR test suites, which came with the patches:
 | #290 restore saved history | 9 |
 | #310 finalize on `turn_end` | 1 |
 | #332 voice transcript segments | 3 files |
+| poller stall guard (fork) | 2 (wedged sweep abandoned; transient fetch recovers) |
 
-Totals at the time of writing: **pi-extension 815 passed / 3 skipped**
+Totals at the time of writing: **pi-extension 817 passed / 3 skipped**
 (`pnpm typecheck` clean), **Flutter app 603 passed** (`flutter analyze` clean
 apart from pre-existing informational lints).
+
+## Mobile-side failure model (Android)
+
+Reported field symptom: a phone showed "keeps falling offline" for two hours
+while the relay stayed up (one continuous process, zero restarts, health checks
+green) and PC clients stayed connected. What the app can and cannot see:
+
+1. **The relay being healthy says nothing about the phone's socket.** A mobile
+   socket dies silently: after a Wi-Fi↔LTE handover, a NAT rebind, or a Doze
+   freeze, the client's TCP connection is half-open. Neither side raises an
+   error until a write fails or the OS keep-alive gives up (minutes). During
+   that window the app still believes it is `StatusOnline`, and the relay still
+   lists the peer leg — which is exactly why server-side "relay is fine" and
+   client-side "I keep dropping" are both true at once.
+2. **The app's timers do not run while the process is frozen.** Doze/app-standby
+   suspends the isolate: the retry backoff, the 25 s protocol ping and the
+   SendableTimer-based send backstop all stop firing. On resume the app wakes
+   with a stale `StatusOnline` (or a stale `StatusRetrying` with up to 30 s left
+   on the ladder) and no socket. Before this fork that state persisted until the
+   timer happened to fire; `ConnectionManager.reconnectNow()` (wired to
+   `AppLifecycleState.resumed`) now drops the untrusted channel and reconnects
+   immediately, and resets the ladder to 1 s so a resume is never slower than a
+   fresh start.
+3. **Aggressive OEM battery management makes (2) routine.** OnePlus/Oppo/Xiaomi
+   builds freeze backgrounded apps far more readily than stock Android, so a
+   user who toggles away for a minute can return to a dead socket each time —
+   the "repeatedly falls offline" pattern. The fix is app-side (reconnect on
+   resume) plus, for users who want it, exempting the app from battery
+   optimization; no relay change helps.
+4. **What the app does not do:** it does not resume a *half-open* socket on a
+   timer while backgrounded (Android does not reliably run timers then anyway);
+   the app recovers on the next foreground transition, which is when the user
+   can actually observe it.
+
+Cross-check against the reported window: two hours of flaps with a stable relay
+and connected PC clients matches (1)+(2)+(3), not a server fault, and not #313
+(which wedges the *Pi-side* agent, and produces no phone-visible retries at all).
+
+## Membership poller starvation (cross-PC roster staleness)
+
+Same fleet reported a Pi that stopped seeing its cross-PC peers until
+`/remote-pi stop` + `start`, again with no relay restart. `SelfRevoke` sweeps
+every 60 s and serialises them behind one in-flight promise; a sweep that never
+settles (consumer dropped the frame mid-await, hung storage read) starved the
+poller permanently. Fixed in `reliability/poller-stall-guard`: a sweep past its
+stall budget (`max(2 × interval, 30 s)`) is abandoned, its late publications are
+ignored, and the next tick sweeps afresh. Covered by two regression tests.
 
 ## What is still not covered automatically
 
